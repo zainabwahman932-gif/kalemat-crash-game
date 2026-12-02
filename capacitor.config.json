@@ -1,0 +1,9 @@
+{
+  "appId": "com.kalematcrash.game",
+  "appName": "كلمات كراش",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
