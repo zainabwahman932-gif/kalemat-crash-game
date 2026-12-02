@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1877f2">
+<title>كلمات كراش - لعبة الكلمات</title>
+<style>
+:root{--blue:#1877f2;--dark:#152238;--bg:#f1f5fb;--gold:#f5b82e;--green:#16a36a;--muted:#718096}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--dark)}
+header{background:linear-gradient(135deg,#1266d6,#3295ff);color:#fff;padding:18px 16px 22px;border-radius:0 0 24px 24px;box-shadow:0 5px 18px #1266d633}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.brand{font-size:22px;font-weight:900}.stats{display:flex;gap:8px;margin-top:15px}.pill{background:#ffffff25;border:1px solid #ffffff45;border-radius:20px;padding:8px 12px;font-weight:bold}
+main{max-width:620px;margin:auto;padding:14px}.panel{background:#fff;border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 4px 16px #17365d0c}
+.levelrow{display:flex;justify-content:space-between;align-items:center;gap:8px}.level{font-size:19px;font-weight:bold}.sub{color:var(--muted);font-size:13px}
+.progress{height:9px;background:#e7edf5;border-radius:20px;overflow:hidden;margin-top:10px}.bar{height:100%;background:linear-gradient(90deg,#14b879,#6bd6a8);width:0%;transition:.2s}
+.words{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:42px;margin:12px 0}.word{background:#edf3fc;border:1px solid #dbe7f7;border-radius:10px;padding:8px 12px;font-weight:bold;letter-spacing:1px}.word.done{background:#e1f7ed;color:#138653;text-decoration:line-through;border-color:#bcebd4}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;touch-action:pan-y;user-select:none}.cell{aspect-ratio:1;border:0;border-radius:10px;background:#edf3fb;color:#1b3558;font-size:clamp(16px,5vw,23px);font-weight:900;box-shadow:inset 0 -2px 0 #dce6f3;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.cell.selected{background:#cce3ff;color:#075bb8;outline:2px solid var(--blue)}.cell.found{background:#d9f5e8;color:#138653;box-shadow:none}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}button{font-family:inherit;cursor:pointer;border:0;border-radius:12px;padding:11px 8px;font-weight:bold;font-size:14px}.primary{background:var(--blue);color:#fff}.soft{background:#edf3fc;color:#24517f}.gold{background:#fff3d2;color:#946500}.danger{background:#ffeded;color:#b52d2d}
+button:disabled{opacity:.45;cursor:not-allowed}.notice{min-height:22px;text-align:center;color:var(--green);font-weight:bold;margin-top:9px}.section-title{font-weight:900;font-size:17px;margin-bottom:10px}.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1;min-width:130px;padding:12px;border:1px solid #d7e0ec;border-radius:10px;font:inherit;direction:ltr}.small{font-size:12px;color:var(--muted);line-height:1.7}.hidden{display:none!important}
+footer{text-align:center;color:#8190a5;font-size:12px;padding:20px}
+.modal{position:fixed;inset:0;background:#0d1b2dcc;display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}.modalbox{background:#fff;border-radius:20px;padding:22px;text-align:center;width:min(100%,360px)}.modalbox h2{margin-top:0}
+@media(min-width:500px){main{padding:20px}.board{gap:7px}.cell{border-radius:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand">💥 كلمات كراش</div><div class="pill">⭐ تحدّي الكلمات</div></div>
+ <div class="stats"><div class="pill">🪙 <span id="coins">0</span></div><div class="pill">🏆 <span id="points">0</span> نقطة</div><div class="pill">🔥 <span id="streak">0</span></div></div>
+</header>
+<main>
+ <section class="panel">
+  <div class="levelrow"><div><div class="level">المرحلة <span id="level">1</span></div><div class="sub" id="levelHint">ابحث عن الكلمات المخفية في الشبكة</div></div><div class="pill" style="background:#fff3d2;color:#946500">🎯 <span id="remaining">0</span> متبقية</div></div>
+  <div class="progress"><div class="bar" id="progress"></div></div>
+  <div class="words" id="wordList"></div>
+  <div class="board" id="board" aria-label="شبكة الحروف"></div>
+  <div class="notice" id="message">اضغط حروف الكلمة بالترتيب، ويمكنك عكس الاتجاه</div>
+  <div class="actions">
+   <button class="gold" id="hintBtn">💡 تلميح (15)</button>
+   <button class="soft" id="shuffleBtn">🔀 خلط الحروف</button>
+   <button class="soft" id="nextBtn" disabled>➡️ المرحلة التالية</button>
+  </div>
+ </section>
+ <section class="panel">
+  <div class="section-title">🎁 المكافأة اليومية</div>
+  <div class="levelrow"><div class="small">احصل على 25 عملة مرة كل يوم.</div><button class="gold" id="dailyBtn">استلام المكافأة</button></div>
+ </section>
+ <section class="panel">
+  <div class="section-title">☁️ الحساب والحفظ السحابي</div>
+  <div class="row"><input id="email" type="email" placeholder="البريد الإلكتروني"><input id="password" type="password" placeholder="كلمة المرور (6 أحرف أو أكثر)"></div>
+  <div class="actions">
+   <button class="primary" id="registerBtn">إنشاء حساب</button>
+   <button class="primary" id="loginBtn">دخول</button>
+   <button class="soft" id="logoutBtn">خروج</button>
+  </div>
+  <div class="actions">
+   <button class="gold" id="saveBtn">حفظ سحابي</button>
+   <button class="soft" id="loadBtn">استعادة</button>
+   <button class="soft" id="exportBtn">نسخة احتياطية</button>
+  </div>
+  <div class="notice" id="cloudStatus">يمكنك اللعب دون حساب، والحفظ محليًا تلقائيًا.</div>
+  <p class="small">الحساب السحابي يحتاج تفعيل Email/Password في Firebase واتصال إنترنت. لا تشارك كلمة مرورك مع أحد.</p>
+ </section>
+ <section class="panel">
+  <div class="section-title">📊 إنجازاتك</div>
+  <div class="row"><span class="word">المراحل: <b id="completed">0</b></span><span class="word">الكلمات: <b id="wordsTotal">0</b></span><span class="word">أفضل نتيجة: <b id="best">0</b></span></div>
+  <button class="danger" id="resetBtn" style="margin-top:12px">إعادة ضبط التقدم</button>
+ </section>
+</main>
+<footer>كلمات كراش • لعبة عربية مجانية تعمل على الهاتف والكمبيوتر</footer>
+<div class="modal hidden" id="winModal"><div class="modalbox"><h2>🎉 أحسنت!</h2><p>أنهيت المرحلة بنجاح وحصلت على 20 عملة.</p><button class="primary" id="modalNext">المرحلة التالية</button></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+"use strict";
+const FIREBASE_CONFIG = {
+ apiKey:"AIzaSyBgc-dea3GeQGQNSBlOZTZjhllXX7k9kXg",
+ authDomain:"wordgame-8d7c4.firebaseapp.com",
+ databaseURL:"https://wordgame-8d7c4-default-rtdb.firebaseio.com",
+ projectId:"wordgame-8d7c4",
+ storageBucket:"wordgame-8d7c4.firebasestorage.app",
+ messagingSenderId:"486988311910",
+ appId:"1:486988311910:web:8bae578bf9c7d63752eca7",
+ measurementId:"G-142EF81PJH"
+};
+const STORE="crashGameSingleFileV1";
+const BANK=["مدرسة","كتاب","قلم","مكتبة","طالب","معلم","سبورة","دفتر","حديقة","زهرة","شجرة","عصفور","فراشة","نحلة","بحر","سفينة","شاطئ","سمكة","موج","رمل","قمر","شمس","نجمة","سماء","سحابة","مطر","ربيع","شتاء","صيف","خريف","تفاحة","موزة","برتقال","عنب","فراولة","ليمون","طماطم","بطاطس","جزر","خيار","سيارة","طائرة","قطار","دراجة","طريق","مدينة","قرية","منزل","نافذة","باب","مفتاح","ساعة","هاتف","حاسوب","شاشة","لوحة","إنترنت","رسالة","صديق","عائلة","أم","أب","أخ","أخت","طفل","طبيب","ممرض","مهندس","طيار","خباز","نجار","حداد","شرطي","بحار","لاعب","كرة","ملعب","فريق","هدف","سباحة","جري","قراءة","كتابة","رسم","موسيقى","صوت","صورة","ألوان","أحمر","أزرق","أخضر","أصفر","أبيض","أسود","ذهبي","فضي","سريع","جميل","قوي","ذكي","سعيد","صباح","مساء","ليل","نهار","وقت","ساعة","دقيقة","ثانية","أسبوع","شهر","سنة","عيد","سفر","رحلة","جواز","حقيبة","مطار","فندق","مطبخ","طعام","خبز","جبن","عسل","حليب","قهوة","شاي","ماء","عصير","ملح","سكر","أرز","لحم","دجاج","بيض","سلطة","حساء","صحن","كوب","ملعقة","شوكة","سكين","فرن","ثلاجة","غسالة","سرير","كرسي","طاولة","مصباح","ستارة","سجادة","مرآة","ملابس","قميص","بنطال","حذاء","قبعة","معطف","جوارب","ساعة","خاتم","حقيبة","وردة","ياسمين","ريحان","نخلة","غابة","جبل","نهر","بحيرة","صحراء","جزيرة","وادي","صخرة","تراب","هواء","نار","ثلج","برق","رعد","ريح","غيمة","قوس","مطر","حيوان","أسد","نمر","فيل","زرافة","قرد","حصان","جمل","أرنب","قطة","كلب","أسماك","دلفين","حوت","سلحفاة","ثعلب","ذئب","دب","غزال","نسر","حمامة","بومة","ديك","دجاجة","بطريق","ببغاء","تمساح","ثعبان","نملة","عنكبوت","فهد","كنغر","باندا","كوالا","روبوت","فضاء","كوكب","مجرة","مركبة","صاروخ","رائد","قمر","أرض","مريخ","زحل","مشتري","زئبق","زهرة","علوم","رياضيات","تاريخ","جغرافيا","لغة","قواعد","معجم","قصيدة","قصة","رواية","مقال","فكرة","سؤال","جواب","لغز","سر","حل","بحث","تجربة","اكتشاف","اختراع","طاقة","ضوء","ظل","صدى","مرآة","بلورة","معدن","ذهب","فضة","حديد","نحاس","ألماس","لؤلؤ","ياقوت","زمرد"];
+let state={level:1,coins:50,points:0,streak:0,completed:0,wordsTotal:0,best:0,found:[],words:[],board:[],paths:[],lastDaily:"",lastPlayed:Date.now()};
+let selected=[], foundCells=new Set(), gameOver=false, auth=null, db=null;
+const $=id=>document.getElementById(id);
+function saveLocal(){try{localStorage.setItem(STORE,JSON.stringify(state));}catch(e){} updateStats();}
+function loadLocal(){try{const x=JSON.parse(localStorage.getItem(STORE)||"null");if(x&&typeof x==="object")state={...state,...x};}catch(e){}}
+function rand(n){return Math.floor(Math.random()*n)}
+function cleanWord(w){return [...w.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")]}
+function canPlace(grid,word,r,c,dr,dc){const a=cleanWord(word);for(let i=0;i<a.length;i++){let y=r+i*dr,x=c+i*dc;if(y<0||y>=8||x<0||x>=8)return false;let old=grid[y][x];if(old!==""&&old!==a[i])return false;}return true}
+function makeLevel(){
+ let pool=[...new Set(BANK.filter(w=>cleanWord(w).length>=3&&cleanWord(w).length<=7))];
+ let count=Math.min(5,3+Math.floor((state.level-1)/5));
+ let chosen=[];
+ while(chosen.length<count&&pool.length){let idx=rand(pool.length);chosen.push(pool.splice(idx,1)[0]);}
+ let grid,paths,ok=false;
+ for(let attempt=0;attempt<100&&!ok;attempt++){
+  grid=Array.from({length:8},()=>Array(8).fill(""));
+  paths=[];ok=true;
+  for(const word of chosen){
+   let placed=false,dirs=[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]];
+   for(let t=0;t<100&&!placed;t++){let [dr,dc]=dirs[rand(dirs.length)],r=rand(8),c=rand(8);if(canPlace(grid,word,r,c,dr,dc)){let letters=cleanWord(word),cells=[];letters.forEach((ch,i)=>{let y=r+i*dr,x=c+i*dc;grid[y][x]=ch;cells.push(y*8+x)});paths.push({word,cells});placed=true;}}
+   if(!placed){ok=false;break;}
+  }
+ }
+ if(!ok){chosen=chosen.slice(0,3);grid=Array.from({length:8},()=>Array(8).fill(""));paths=[];chosen.forEach((word,k)=>{let row=k*2,cells=[];cleanWord(word).forEach((ch,i)=>{grid[row][i]=ch;cells.push(row*8+i)});paths.push({word,cells})});}
+ const letters=cleanWord("ابتثجحخدذرزسشصضطظعغفقكلمنهوي");
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(!grid[r][c])grid[r][c]=letters[rand(letters.length)];
+ state.words=chosen;state.board=grid;state.found=[];selected=[];foundCells=new Set();gameOver=false;render();
+}
+function render(){
+ $("level").textContent=state.level;$("wordList").innerHTML="";
+ state.words.forEach(w=>{let s=document.createElement("span");s.className="word"+(state.found.includes(w)?" done":"");s.textContent=state.found.includes(w)?"✓ "+w:"؟ ؟ ؟";$("wordList").appendChild(s)});
+ $("board").innerHTML="";
+ state.board.forEach((row,r)=>row.forEach((ch,c)=>{let i=r*8+c,b=document.createElement("button");b.type="button";b.className="cell"+(selected.includes(i)?" selected":"")+(foundCells.has(i)?" found":"");b.textContent=ch;b.dataset.i=i;b.addEventListener("click",()=>tapCell(i));$("board").appendChild(b)}));
+ const pct=state.words.length?state.found.length/state.words.length*100:0;$("progress").style.width=pct+"%";$("remaining").textContent=state.words.length-state.found.length;$("nextBtn").disabled=!gameOver;
+ $("levelHint").textContent="اعثر على "+state.words.length+" كلمات مخفية";updateStats();
+}
+function tapCell(i){
+ if(gameOver||foundCells.has(i))return;
+ if(selected.length&&i===selected[selected.length-1]){selected.pop();render();return}
+ if(selected.includes(i)){selected=[];render();return}
+ if(selected.length){let prev=selected[selected.length-1],pr=Math.floor(prev/8),pc=prev%8,r=Math.floor(i/8),c=i%8,dr=r-pr,dc=c-pc;if(Math.max(Math.abs(dr),Math.abs(dc))!==1){selected=[i];render();return}if(selected.length>=2){let a=selected[selected.length-1],b=selected[selected.length-2],ar=Math.floor(a/8)-Math.floor(b/8),ac=a%8-b%8;if(dr!==ar||dc!==ac){selected=[i];render();return}}}
+ selected.push(i);let text=selected.map(k=>state.board[Math.floor(k/8)][k%8]).join("");let rev=[...text].reverse().join("");let found=state.words.find(w=>!state.found.includes(w)&&(cleanWord(w).join("")===text||cleanWord(w).join("")===rev));
+ if(found){state.found.push(found);state.wordsTotal++;state.points+=10;state.coins+=2;state.streak++;let p=state.paths.find(x=>x.word===found);if(p)p.cells.forEach(k=>foundCells.add(k));$("message").textContent="رائع! وجدت كلمة "+found+" +10 نقاط";selected=[];if(state.found.length===state.words.length)winLevel();saveLocal();}
+ else{$("message").textContent="";if(selected.length>=8)selected=[i];}
+ render();
+}
+function winLevel(){gameOver=true;state.coins+=20;state.points+=30;state.completed=Math.max(state.completed,state.level);state.best=Math.max(state.best,state.points);$("winModal").classList.remove("hidden");saveLocal()}
+function nextLevel(){$("winModal").classList.add("hidden");state.level++;makeLevel();saveLocal()}
+function updateStats(){$("coins").textContent=state.coins;$("points").textContent=state.points;$("streak").textContent=state.streak;$("completed").textContent=state.completed;$("wordsTotal").textContent=state.wordsTotal;$("best").textContent=state.best}
+function hint(){if(state.coins<15){$("message").textContent="تحتاج 15 عملة لاستخدام التلميح";return}let w=state.words.find(x=>!state.found.includes(x));if(!w)return;state.coins-=15;let p=state.paths.find(x=>x.word===w);if(p){selected=[p.cells[0]];$("message").textContent="ابدأ من الحرف المضيء للعثور على كلمة";render();}saveLocal()}
+function shuffle(){let flat=state.board.flat();for(let i=flat.length-1;i>0;i--){let j=rand(i+1);[flat[i],flat[j]]=[flat[j],flat[i]]}state.board=Array.from({length:8},(_,r)=>flat.slice(r*8,r*8+8));selected=[];render()}
+function daily(){let today=new Date().toISOString().slice(0,10);if(state.lastDaily===today){$("message").textContent="استلمت مكافأة اليوم بالفعل";return}state.lastDaily=today;state.coins+=25;$("message").textContent="🎁 حصلت على 25 عملة";saveLocal()}
+function cloudStatus(t){$("cloudStatus").textContent=t}
+function initFirebase(){try{if(!window.firebase){cloudStatus("تعذر تحميل Firebase. تحقق من الإنترنت.");return}if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.database();auth.onAuthStateChanged(u=>cloudStatus(u?"تم تسجيل الدخول: "+u.email:"يمكنك اللعب دون حساب، والحفظ محليًا تلقائيًا."));}catch(e){cloudStatus("تعذر تشغيل Firebase: "+e.message)}}
+function credentials(){let email=$("email").value.trim(),password=$("password").value;if(!email||!password)throw new Error("اكتب البريد الإلكتروني وكلمة المرور");return{email,password}}
+$("registerBtn").onclick=async()=>{try{let c=credentials();await auth.createUserWithEmailAndPassword(c.email,c.password);cloudStatus("تم إنشاء الحساب بنجاح")}catch(e){cloudStatus("تعذر إنشاء الحساب: "+e.message)}};
+$("loginBtn").onclick=async()=>{try{let c=credentials();await auth.signInWithEmailAndPassword(c.email,c.password);cloudStatus("تم تسجيل الدخول")}catch(e){cloudStatus("تعذر الدخول: "+e.message)}};
+$("logoutBtn").onclick=async()=>{try{await auth.signOut();cloudStatus("تم تسجيل الخروج")}catch(e){cloudStatus(e.message)}};
+$("saveBtn").onclick=async()=>{try{if(!auth||!auth.currentUser)throw new Error("سجل الدخول أولاً");await db.ref("users/"+auth.currentUser.uid+"/gameData/save").set({data:state,updatedAt:firebase.database.ServerValue.TIMESTAMP});cloudStatus("تم حفظ تقدمك على السحابة")}catch(e){cloudStatus("فشل الحفظ: "+e.message)}};
+$("loadBtn").onclick=async()=>{try{if(!auth||!auth.currentUser)throw new Error("سجل الدخول أولاً");let snap=await db.ref("users/"+auth.currentUser.uid+"/gameData/save").once("value");let v=snap.val();if(!v||!v.data)throw new Error("لا توجد نسخة سحابية");state={...state,...v.data};makeLevel();cloudStatus("تمت استعادة التقدم");saveLocal()}catch(e){cloudStatus("فشلت الاستعادة: "+e.message)}};
+$("exportBtn").onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kalemat-crash-backup.json";a.click();URL.revokeObjectURL(a.href)};
+$("hintBtn").onclick=hint;$("shuffleBtn").onclick=shuffle;$("nextBtn").onclick=nextLevel;$("modalNext").onclick=nextLevel;$("dailyBtn").onclick=daily;
+$("resetBtn").onclick=()=>{if(confirm("هل تريد حذف تقدمك المحلي والبدء من جديد؟")){localStorage.removeItem(STORE);state={level:1,coins:50,points:0,streak:0,completed:0,wordsTotal:0,best:0,found:[],words:[],board:[],paths:[],lastDaily:""};makeLevel();saveLocal()}};
+loadLocal();if(!state.words.length||!state.board.length)makeLevel();else{state.found=state.found||[];makeLevel()}initFirebase();
+</script>
+</body>
+</html>
