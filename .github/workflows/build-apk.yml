@@ -2,14 +2,15 @@
 name: Build Android APK
 
 "on":
+  workflow_dispatch:
   push:
     branches:
       - main
-  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,12 +23,25 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Setup Android
+      - name: Setup Capacitor
         run: |
           npm install -g @capacitor/cli
           npm install @capacitor/android
           npx cap add android
-          npx cap sync android
+
+      - name: Prepare game files
+        run: |
+          mkdir -p www
+          HTML_FILE=$(find . -maxdepth 1 -type f -name '*.html' | head -n 1)
+          if [ -z "$HTML_FILE" ]; then
+            echo "Game HTML file not found"
+            ls -la
+            exit 1
+          fi
+          cp "$HTML_FILE" www/index.html
+
+      - name: Sync Android
+        run: npx cap sync android
 
       - name: Build APK
         run: |
